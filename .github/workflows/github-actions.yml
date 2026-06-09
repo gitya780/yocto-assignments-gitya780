@@ -19,6 +19,10 @@ jobs:
           - name: Run build
             timeout-minutes: 600
             run: |
+                   mkdir -p build/conf
+                   echo 'BB_NUMBER_THREADS = "2"' >> build/conf/local.conf
+                   echo 'PARALLEL_MAKE = "-j2"' >> build/conf/local.conf
+
                docker run --rm \
                  -v $SSH_AUTH_SOCK:/ssh-agent -e SSH_AUTH_SOCK=/ssh-agent \
                  -e GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" \
