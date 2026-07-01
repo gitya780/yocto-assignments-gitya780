@@ -1,0 +1,43 @@
+#!/bin/sh
+
+case "$1" in
+    start)
+        echo "Loading misc LDD modules"
+
+        modprobe hello
+
+        # Use insmod for faulty to avoid conflict with CONFIG_MD_FAULTY built-in module name.
+        if [ -f /lib/modules/$(uname -r)/extra/faulty.ko ]; then
+            insmod /lib/modules/$(uname -r)/extra/faulty.ko
+        else
+            faulty_path=$(find /lib/modules/$(uname -r) -name faulty.ko | head -n 1)
+            [ -n "$faulty_path" ] && insmod "$faulty_path"
+        fi
+
+        major=$(awk '$2=="faulty" {print $1}' /proc/devices)
+        if [ -n "$major" ]; then
+            rm -f /dev/faulty
+            mknod /dev/faulty c "$major" 0
+            chmod 666 /dev/faulty
+        fi
+        ;;
+
+    stop)
+        echo "Unloading misc LDD modules"
+        rm -f /dev/faulty
+        rmmod faulty 2>/dev/null
+        rmmod hello 2>/dev/null
+        ;;
+
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac
+
+exit 0
